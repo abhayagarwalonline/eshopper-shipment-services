@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:api-gateway="http://www.mulesoft.org/schema/mule/api-gateway"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="
+http://www.mulesoft.org/schema/mule/api-gateway http://www.mulesoft.org/schema/mule/api-gateway/current/mule-api-gateway.xsd http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd ">
+    <http:listener-config name="eshoppers-shipment-status-process-api-httpListenerConfig">
+        <http:listener-connection host="0.0.0.0" port="8081" />
+    </http:listener-config>
+    
+    <apikit:config name="eshoppers-shipment-status-process-api-config" api="resource::ef300b31-2ec5-4359-91d0-47c4d4ab1f9c:eshoppers-shipment-status-process-api:1.0.0:raml:zip:eshoppers-shipment-status-process-api.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    
+    <flow name="eshoppers-shipment-status-process-api-main">
+        <http:listener config-ref="eshoppers-shipment-status-process-api-httpListenerConfig" path="/eshopper/shipment/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body><![CDATA[#[payload]]]></http:body>
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="eshoppers-shipment-status-process-api-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:BAD_REQUEST">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Bad request"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">400</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:METHOD_NOT_ALLOWED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Method not allowed"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">405</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_ACCEPTABLE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not acceptable"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">406</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Unsupported media type"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">415</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_IMPLEMENTED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not Implemented"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">501</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="eshoppers-shipment-status-process-api-console">
+        <http:listener config-ref="eshoppers-shipment-status-process-api-httpListenerConfig" path="/console/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:console config-ref="eshoppers-shipment-status-process-api-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+     <flow name="get:\status\(id):eshoppers-shipment-status-process-api-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="id">attributes.uriParams.'id'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="cf6150e6-cc22-49e1-8e98-b9a4a745d5a1" message="Shipment Status API called with id as #[attributes.uriParams.id] , vars id  - #[vars.id]"/>
+        <ee:transform doc:name="Transform Message" doc:id="3b0293c3-990a-4189-948c-307648f56e9e" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[
+%dw 2.0
+output application/json
+fun randomIntBetween(min, max) = floor(random() * (max - min + 1)) + min
+var statusOptionInt=round(randomInt(8))
+var randomIndex = round(randomInt(8))
+var randomnumber =(randomInt(100000) as String)
+var shipment_status_options = [{
+	status: "CREATED",
+	description: "Shipment is created and is yet to be packed"
+}, {
+	status: "BEING_PACKED",
+	description: "Payment has been verified, and the shipment is being packed at warehouse"
+}, {
+	status: "PICKUP",
+	description: "Shipment is picked up by Carrier from the warehouse"
+}, {
+	status: "IN_TRANSIT",
+	description: "The carrier has picked up the shipment, and it is moving through the logistics network towards its destination."
+}, {
+	status: "OUT_FOR_DELIVERY",
+	description: "The package has been loaded onto a local delivery vehicle and is on its way to the final address"
+}, {
+	status: "DELAYED",
+	description: "Shipment delayed due to severe weather conditions in midway. Expected delay: 6 hours"
+}, {
+	status: "DELIVERED",
+	description: "The shipment has successfully reached its final destination and been received"
+},]
+var carrierNames = ["UPS", "FedEx", "Amazon Logistics", "DHL"]
+var origin_cities = ["New York","Chicago","Houston","Phoenix","Philadelphia","San Antonio","San Diego","Dallas"]
+var destination_cities = ["Charlotte","Los Angeles","Davenport","Indianapolis","Seattle","Denver","Orlando","Rochester"]
+fun formatLongitude(lon: Number) = writeLon(lon as String {
+	format: "#.####"
+})
+fun writeLon(lon: Number) = {
+	formatted: (lon) as String ++ (if ( lon >= 0 ) "E" else "W")
+}
+var minLat = 54.5
+var maxLat = 91.5
+var minLon = -124.8
+var maxLon = -66.1
+---
+{
+	"ShippingOrderStatus": {
+		shipmentId: vars.id,
+		status: (shipment_status_options[statusOptionInt]).status,
+		statusDescription: (shipment_status_options[statusOptionInt]).description,
+		PickupLocation : origin_cities[randomIndex],
+		DeliveryLocation:destination_cities[randomIndex]
+		//orderId: "ORD" ++ (randomnumber),
+		//trackingNumber: "TRK" ++ (randomnumber),
+		//itemWeight: '2.4 lbs',
+		//estimatedShipDateTime: now() as String,
+		//actualShipDateTime: now() + |PT5H|,
+		//estimatedDeliveryDateTime: now() + |P5D|,
+		//actualDeliveryDateTime: null,
+		//CustomersReferenceNumber: 'C' ++ (randomnumber),
+		//carrier: {
+		//	name: carrierNames[round(randomInt(4))],
+		//	scacid: "SC" ++ (randomnumber)
+		//},
+//		routeStops: {
+//			PickupLocation: {
+//				name: origin_cities[randomIndex],
+//				"latitude": (formatLongitude((random() * (maxLat - minLat)) + minLat)).formatted,
+//				"longitude": (formatLongitude((random() * (maxLon - minLon)) + minLon)).formatted
+//			},
+//			DeliveryLocation: {
+//				name: destination_cities[randomIndex],
+//				"latitude": (formatLongitude((random() * (maxLat - minLat)) + minLat)).formatted,
+//				"longitude": (formatLongitude((random() * (maxLon - minLon)) + minLon)).formatted
+//			},
+//			"events": ((shipment_status_options[0 to statusOptionInt]) map ((item, index) -> {
+//				event: item.status
+//			})).event 
+//			
+//		}*/
+	}
+}
+]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" message="Shipment Status API end with response #[payload]" />
+    </flow>
+    <flow name="post:\cancel\(id):eshoppers-shipment-status-process-api-config">
+		<ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="id">attributes.uriParams.'id'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+       <logger level="INFO" doc:name="Logger" doc:id="0f3283d6-f917-4b5c-b282-b7231b47bef4" message="Shipment Cancel  API called with id as #[attributes.uriParams.id] , vars id  - #[vars.id]"/>
+        <ee:transform doc:name="Transform Message" doc:id="b9d30599-26a0-4c77-becf-4b4a40c9b3de" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+
+fun randomIntBetween(min, max) = floor(random() * (max - min + 1)) + min
+var randomIndex = round(randomInt(8)) 
+var carrierNames = ["UPS", "FedEx", "Amazon Logistics", "DHL"]
+var origin_cities = ["New York","Chicago","Houston","Phoenix","Philadelphia","San Antonio","San Diego","Dallas"]
+var destination_cities = ["Charlotte","Los Angeles","Davenport","Indianapolis","Seattle","Denver","Orlando","Rochester"]
+fun formatLongitude(lon: Number) = writeLon(lon as String {format: "#.####"})
+fun writeLon(lon: Number) = {
+    formatted: (lon) as String ++ (if (lon >= 0) "E" else "W")
+}
+var minLat = 54.5
+var maxLat = 91.5
+var minLon = -124.8
+var maxLon = -66.1
+
+---
+{
+  "shipmentId": vars.id,
+  "status": "CANCELLED",
+  "cancelledOn": now() as String,
+  "reason": "Customer requested cancellation before dispatch",
+  // trackingNumber: "TRK" ++ (randomInt(100000000) as String),
+  "refundStatus": "Initiated",
+  "additionalMessage": "Shipment has been successfully cancelled. Refund will be  processed within 5 business days.",
+  
+//  RefundNumber: "REF" ++ (randomInt(100000000) as String),
+//  route: {
+//    originLocation: {
+//      name: origin_cities[randomIndex],
+//	  "latitude": (formatLongitude((random() * (maxLat - minLat)) + minLat)).formatted,
+//      "longitude": (formatLongitude((random() * (maxLon - minLon)) + minLon)).formatted
+//    },
+//    destinationLocation: {
+//      name: destination_cities[randomIndex],
+//	  "latitude": (formatLongitude((random() * (maxLat - minLat)) + minLat)).formatted,
+//      "longitude": (formatLongitude((random() * (maxLon - minLon)) + minLon)).formatted
+//    }
+//  },
+//  carrier: {
+//    name: carrierNames[round(randomInt(4))],
+//    scacid: "SC" ++ (randomIntBetween(1000, 9999))
+//  },
+ 
+}
+]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" message="Shipment Cancel API end with response #[payload]" />
+    </flow>
+</mule>
